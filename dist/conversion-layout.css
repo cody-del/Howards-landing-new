@@ -92,6 +92,36 @@
   letter-spacing: -.02em;
   text-wrap: balance;
 }
+/* Google rating under the form heading; links to the reviews. The numbers are in index.html. */
+.paper-landing .conversion-hero-grid .form-trust {
+  margin: 6px 0 0;
+  font-size: 14px;
+  line-height: 20px;
+}
+.conversion-hero-grid .form-trust a {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--landing-ink);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: underline;
+  text-decoration-color: var(--landing-rule);
+  text-underline-offset: 3px;
+}
+.conversion-hero-grid .form-trust-stars {
+  display: inline-flex;
+  gap: 1px;
+  color: var(--landing-gold);
+}
+.conversion-hero-grid .form-trust-stars svg {
+  display: block;
+  flex: none;
+}
+/* Placeholders lighter than typed answers, so an empty field doesn't look filled in. */
+.conversion-hero-grid .hardwood-field input::placeholder {
+  color: #8f8f87;
+}
 .conversion-hero-grid .hardwood-form-fields {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 14px;
@@ -203,7 +233,7 @@
       url('assets/media/IMG_3704_d7b55e53-900.webp');
   }
   .conversion-hero-grid {
-    gap: 16px;
+    gap: 12px;
     width: calc(100% - 32px);
     padding-top: 96px;
   }
@@ -229,31 +259,58 @@
     scroll-margin-top: 92px;
   }
   .conversion-hero-grid .hardwood-form {
-    padding: 20px 16px;
+    padding: 14px 16px 20px;
     border-radius: 14px;
   }
   .conversion-hero-grid .hardwood-sms-option {
     gap: 8px;
   }
   .conversion-hero-grid .hardwood-form-heading {
-    margin-bottom: 16px;
+    margin-bottom: 10px;
     text-align: center;
   }
   .conversion-hero-grid .hardwood-form-heading h2 {
     font-size: 24px;
+    line-height: 1.1;
   }
   .conversion-hero-grid .hardwood-form-fields {
     grid-template-columns: minmax(0, 1fr);
-    gap: 12px;
+    gap: 10px;
   }
   .conversion-hero-grid .hardwood-sms {
-    margin-top: 16px;
+    margin-top: 10px;
   }
   .conversion-hero-grid .hardwood-submit {
-    margin-top: 16px;
+    min-height: 48px;
+    margin-top: 12px;
+    padding-block: 13px;
   }
   .conversion-hero-grid .hardwood-form-success {
     padding: 32px 20px;
+  }
+  /* Compact form on phones, so the button stays on the first screen under the two SMS opt-ins.
+     Spacing and line height only: the opt-in wording, order and text size (12px) are unchanged. */
+  .paper-landing .conversion-hero-grid .form-trust {
+    display: flex;
+    justify-content: center;
+    margin-top: 4px;
+  }
+  .conversion-hero-grid .hardwood-field label {
+    margin-bottom: 4px;
+    line-height: 18px;
+  }
+  .conversion-hero-grid .hardwood-sms legend {
+    margin-bottom: 4px;
+    line-height: 18px;
+  }
+  .conversion-hero-grid .hardwood-sms-option {
+    line-height: 16px;
+  }
+  .conversion-hero-grid .hardwood-sms-option + .hardwood-sms-option {
+    margin-top: 8px;
+  }
+  .conversion-hero-grid .hardwood-sms-option input {
+    margin-top: 0;
   }
   .hardwood-made-copy,
   .hardwood-service-area-copy,
@@ -329,6 +386,6 @@
 }
 @media (max-width: 767px) {
   .conversion-hero-grid .hardwood-form .lead-form-turnstile + .hardwood-submit {
-    margin-top: 16px;
+    margin-top: 12px;
   }
 }
