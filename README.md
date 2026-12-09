@@ -94,11 +94,11 @@ The page also sends to howardsdraperies.com's GA4 property, `G-GQTBSF9LP1`, so p
 
 ## Verification
 
-`node --test consultation.test.mjs consultation-http.test.mjs turnstile.test.mjs clickcease.test.mjs google-ads.test.mjs landing-noindex.test.mjs sms-consent.test.mjs legal-pages.test.mjs hero-form.test.mjs` checks validation, spam rejection, the contact sent to GHL, credential handling, confirmed-success handling, the HTTP guards, the rate limit and the SMS opt-in tags, using a mock transport. It also pins the ClickCease and Google Ads tags, the noindex tag, the SMS consent wording, the legal pages and the conversion layout.
+`node --test consultation.test.mjs consultation-http.test.mjs turnstile.test.mjs clickcease.test.mjs google-ads.test.mjs landing-noindex.test.mjs sms-consent.test.mjs legal-pages.test.mjs hero-form.test.mjs page-speed.test.mjs` checks validation, spam rejection, the contact sent to GHL, credential handling, confirmed-success handling, the HTTP guards, the rate limit and the SMS opt-in tags, using a mock transport. It also pins the ClickCease and Google Ads tags, the noindex tag, the SMS consent wording, the legal pages, the conversion layout and the page-speed rules below.
 
 ## Landing page photography
 
-The hero, feature image, and three gallery slides use real project photos from https://howardsdraperies.com/gallery/ (selected October 6, 2026), served from the same public image CDN as the main website:
+The hero, feature image, and three gallery slides use real project photos from https://howardsdraperies.com/gallery/ (selected October 6, 2026). They used to load from the main site's image address on `pub-…r2.dev`, a Cloudflare development URL that is rate limited and can hang; since December 2026 they are byte-for-byte copies of the main site's `public/media/` files, served from this site in `dist/assets/media/`, each with a 900-pixel-wide copy (`-900.webp`) for phones and gallery slides:
 
 - `IMG_3704_d7b55e53.webp`: sunroom solar roller shades (hero and gallery).
 - `IMG_2381_0e547290.webp`: kitchen and dining area fabric shades (feature and gallery).
@@ -106,4 +106,15 @@ The hero, feature image, and three gallery slides use real project photos from h
 
 The older generated image assets are no longer referenced by the landing page.
 
-Seven additional project photos supplied October 6, 2026 are stored as `dist/assets/project-*.webp`, converted from the supplied HEIC/JPEG files, resized to a 1600-pixel maximum edge, and saved without original metadata. The gallery now contains ten photos.
+Seven additional project photos supplied October 6, 2026 are stored as `dist/assets/project-*.webp`, converted from the supplied HEIC/JPEG files, resized to a 1600-pixel maximum edge, and saved without original metadata. The gallery now contains ten photos. Each also has a 900-pixel copy (`project-*-900.webp`, `cwebp -q 78`) that phones and most desktops pick through `srcset`.
+
+## Page speed
+
+The page is opened from Google Ads on phones, so the first screen has to paint fast on a slow connection. `page-speed.test.mjs` pins these rules:
+
+- **Hero photo:** drawn by `.paper-hero::before` in `conversion-layout.css`, the 1400-pixel photo on desktop and the 900-pixel copy below 768 px. `index.html` preloads the same two files with `fetchpriority="high"` and matching `media`. Change the CSS and the preloads together, or the photo downloads twice.
+- **Fonts:** Manrope and Inter are self-hosted in `dist/assets/fonts/` (the latin files Google Fonts served, SIL Open Font License), so no stylesheet waits on fonts.googleapis.com. Manrope is preloaded; Inter is only used by the map's attribution. Lora was dropped: no text on the page used it.
+- **Map:** `service-area.js` loads Leaflet and its stylesheet only when the map is within 600 px of the screen. The map box keeps its CSS height meanwhile.
+- **Photos below the hero:** all `loading="lazy"` with `srcset`. `gallery.js` gives its wraparound copies their image addresses only after they are in the page, because a copied image downloads straight away otherwise.
+
+The tracking tags (ClickCease, the Google tag, GA4, call tracking, Turnstile) are left exactly as they are; they are now most of what a phone downloads before the page settles.

@@ -16,6 +16,8 @@
 }
 
 /* Hero photo: drawn by ::before so conversion-layout.js can end it just below the top of the form. */
+/* The photo is a copy of the main site's IMG_3704 served from this site (900 px wide on phones), and index.html
+   preloads the same file for each width. Change the two together. */
 .paper-hero {
   position: relative;
   isolation: isolate;
@@ -31,7 +33,7 @@
   background-color: #36382f;
   background-image:
     linear-gradient(100deg, rgb(16 19 16 / 70%) 0%, rgb(16 19 16 / 52%) 50%, rgb(16 19 16 / 34%) 100%),
-    url('https://pub-899998c330a040189ce347d55fca6bec.r2.dev/media/IMG_3704_d7b55e53.webp');
+    url('assets/media/IMG_3704_d7b55e53.webp');
   background-size: cover;
   background-position: center 48%;
 }
@@ -198,7 +200,7 @@
   .paper-hero::before {
     background-image:
       linear-gradient(180deg, rgb(16 19 16 / 50%), rgb(16 19 16 / 62%)),
-      url('https://pub-899998c330a040189ce347d55fca6bec.r2.dev/media/IMG_3704_d7b55e53.webp');
+      url('assets/media/IMG_3704_d7b55e53-900.webp');
   }
   .conversion-hero-grid {
     gap: 16px;

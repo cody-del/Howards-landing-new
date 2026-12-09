@@ -1,7 +1,32 @@
+// The service-area map. Leaflet (about 140 KB) and its stylesheet load only when the map is about to
+// scroll into view, so they don't compete with the hero and the form on a phone. #coverage-map keeps its
+// CSS height meanwhile, so nothing shifts. If Leaflet can't load, the list of towns shows instead.
 (() => {
  const element = document.querySelector('#coverage-map');
  const fallback = document.querySelector('#map-fallback');
- if (!element || !window.L) {if(element)element.hidden=true;if(fallback)fallback.hidden=false;return;}
+ if (!element) return;
+ const showFallback = () => {element.hidden=true;if(fallback)fallback.hidden=false;};
+ // leaflet.css goes in ahead of the page's own stylesheets, where index.html used to link it, so the
+ // page's map styles still win over Leaflet's defaults.
+ const load = (tag, props) => new Promise((resolve, reject) => {
+  const node = Object.assign(document.createElement(tag), props, {onload: resolve, onerror: reject});
+  document.head.insertBefore(node, tag === 'link' ? document.head.querySelector('link[rel=stylesheet]') : null);
+ });
+ let started = false;
+ const start = () => {
+  if (started) return;
+  started = true;
+  Promise.all([load('link', {rel: 'stylesheet', href: 'vendor/leaflet/leaflet.css'}), load('script', {src: 'vendor/leaflet/leaflet.js'})])
+   .then(() => { if (window.L) draw(); else showFallback(); }, showFallback);
+ };
+ if ('IntersectionObserver' in window) {
+  const observer = new IntersectionObserver(entries => {
+   if (entries.some(entry => entry.isIntersecting)) { observer.disconnect(); start(); }
+  }, {rootMargin: '600px 0px'});
+  observer.observe(element);
+ } else start();
+
+ function draw() {
  const map=L.map(element,{scrollWheelZoom:false,minZoom:7,maxZoom:15,zoomSnap:.25,zoomControl:false});
  map.attributionControl.setPrefix(false);
  L.control.zoom({position:"bottomright"}).addTo(map);
@@ -35,4 +60,5 @@
  const fit=()=>{map.invalidateSize({pan:false});map.fitBounds(coverage.getBounds(),{padding:[40,38],animate:false});};
  new ResizeObserver(fit).observe(element);fit();
  let loaded=false;tiles.on('tileload',()=>{loaded=true;fallback.hidden=true;});tiles.on('tileerror',()=>{if(!loaded)fallback.hidden=false;});
+ }
 })();
