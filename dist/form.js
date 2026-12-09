@@ -1,7 +1,8 @@
 const form = document.querySelector('#consultation-form');
 const button = form.querySelector('button[type="submit"]');
 const errorBox = document.querySelector('#form-error');
-const fields = ['firstName', 'lastName', 'phone', 'email'];
+// One Full name box; consultation.mjs still receives firstName and lastName (see splitFullName).
+const fields = ['fullName', 'phone', 'email'];
 const CALL_US = 'We couldn’t confirm your request. Please call (303) 449-4337 before submitting again.';
 // consultation.mjs rejects anything sent sooner than this after the page loads.
 const MIN_FILL_MS = 3000;
@@ -103,9 +104,22 @@ function reportLeadConversion(contactId, email) {
   }
 }
 
+// The first word is the first name and the rest the last name, so compound family
+// names ("van der Berg") stay whole, as on Beacon's and John Crawford's landing pages.
+function splitFullName(value) {
+  const [firstName = '', ...rest] = String(value).trim().split(/\s+/u);
+  return {firstName, lastName: rest.join(' ')};
+}
+
 function fieldError(name) {
   const value = form.elements[name].value.trim();
-  if (!value) return `Please enter your ${{firstName: 'first name', lastName: 'last name', phone: 'phone number', email: 'email address'}[name]}.`;
+  if (!value) return `Please enter your ${{fullName: 'full name', phone: 'phone number', email: 'email address'}[name]}.`;
+  if (name === 'fullName') {
+    // consultation.mjs requires both names, each up to 100 characters.
+    const {firstName, lastName} = splitFullName(value);
+    if (!lastName) return 'Please enter your first and last name.';
+    if (firstName.length > 100 || lastName.length > 100) return 'Please keep each part of your name under 101 characters.';
+  }
   if (name === 'email' && !EMAIL.test(value)) return 'Please enter a valid email address.';
   if (name === 'phone' && !/^\d{10}$|^1\d{10}$/.test(value.replace(/\D/g, ''))) return 'Please enter a 10-digit phone number.';
   return '';
@@ -147,6 +161,9 @@ form.addEventListener('submit', async event => {
     const [token] = await Promise.all([human.token(), wait > 0 && new Promise(resolve => setTimeout(resolve, wait))]);
     if (token === null) throw new Error('Please tick the box to confirm you’re a person, then send again.');
     const payload = Object.fromEntries(new FormData(form));
+    // The API contract is unchanged: firstName and lastName, never fullName.
+    Object.assign(payload, splitFullName(payload.fullName));
+    delete payload.fullName;
     // Time since the page started loading, on this browser's own clock.
     payload.elapsedMs = Math.round(performance.now());
     // FormData leaves unticked boxes out and sends ticked ones as "on"; send

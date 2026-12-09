@@ -19,6 +19,17 @@ The site sends the main site’s `Referrer-Policy` and `Permissions-Policy` head
 
 Run `node server.mjs --mock` (Node 22+) and open http://localhost:4319. `--mock` answers the form the way GoHighLevel does, without credentials or sending anything. Without it, the server reads `GHL_PRIVATE_TOKEN` and `GHL_LOCATION_ID` from the environment, and a submitted form creates a real contact.
 
+## Conversion layout
+
+Since December 2026 the page follows the layout of Beautiful Blinds' and John Crawford's landing pages (`cody-del/beautifullanding`, `cody-del/johncrawfordlanding`):
+
+- **One form, in the hero.** The consultation form sits beside the headline on desktop and right under the headline and one-line description on phones. The hero photo ends just below the top of the form card (`dist/conversion-layout.js` measures it, so it follows text size and error messages). The form asks for Full name, Phone and Email, then the two SMS opt-ins (unchanged, right above the button), the button and the Privacy/Terms note.
+- **Every consultation button scrolls to it** (`#consultation`): the header button, the sticky phone bar, the "Why Howard's" and gallery buttons, and the closing section. The closing section keeps its heading and copy, with one button back to the form and the phone number.
+- **Sticky phone bar** (phones only): Call on the left, Request a Consultation on the right. It starts hidden and `conversion-layout.js` shows it only once the form is off screen; it hides again while a form field has focus or the on-screen keyboard is open.
+- **Removed as repetition:** the hero checklist, the hero's call and consultation buttons, the "Since 1976 / Hunter Douglas / Custom Fit" strip, the form's reassurance line, the closing checklist and call button, and the service-area button. The reviews, photos, gallery, benefits, service-area map and every section id used by ad sitelinks (`#reviews`, `#why-howards`, `#benefits`, `#service-area`, `#gallery`, `#consultation`) stay.
+
+`dist/conversion-layout.css` holds the layout (loaded after `website-theme.css`), including a size-matched fallback for Manrope so the form doesn't move when the web font arrives. `hero-form.test.mjs` pins one form, its place in the hero, the fields, the links to it, the sticky bar and the full-name split.
+
 ## Consultation form
 
 The form posts to `/api/consultation`, which upserts the contact straight into Howard’s GoHighLevel location. It follows Shutter Factory’s landing pages (`cody-del/shutter-factory-landing-page`, `netlify/functions/lead.ts` and `TRACKING.md`).
@@ -30,7 +41,7 @@ Spam protection, in `consultation.mjs` and `consultation-http.mjs`:
 - **Hidden field:** `website` is hidden from people and skipped by the keyboard; a request that fills it in is refused. It is named like the main site’s trap field, because browsers autofill fields whose names mention “company”.
 - **Fill time:** `form.js` sends the time since the page loaded, measured on the visitor’s own clock, and waits until 3 seconds have passed before sending. Anything faster is refused.
 - **Same-site JSON only:** requests from another origin, non-JSON bodies, and bodies over 8 KiB are refused.
-- **Validation:** all four fields are required; the phone needs 10 digits and the email must pass the main site’s check.
+- **Validation:** all four fields are required; the phone needs 10 digits and the email must pass the main site’s check. The page asks for one Full name; `form.js` sends the first word as `firstName` and the rest as `lastName` (so “van der Berg” stays whole) and asks for both names before sending.
 - **Rate limit:** 5 leads per visitor every 15 minutes, held in memory.
 
 There is no captcha: a visible challenge on a paid-traffic form costs conversions. Refused requests get a message with Howard’s phone number and never reach GHL. The visitor sees the thank-you message only when GHL returns a contact id, and the function passes that id back so ad conversions can be reported for real leads only. Anything else asks the visitor to call (303) 449-4337.
@@ -83,7 +94,7 @@ The page also sends to howardsdraperies.com's GA4 property, `G-GQTBSF9LP1`, so p
 
 ## Verification
 
-`node --test consultation.test.mjs consultation-http.test.mjs turnstile.test.mjs clickcease.test.mjs google-ads.test.mjs landing-noindex.test.mjs sms-consent.test.mjs legal-pages.test.mjs` checks validation, spam rejection, the contact sent to GHL, credential handling, confirmed-success handling, the HTTP guards, the rate limit and the SMS opt-in tags, using a mock transport. It also pins the ClickCease and Google Ads tags, the noindex tag, the SMS consent wording and the legal pages.
+`node --test consultation.test.mjs consultation-http.test.mjs turnstile.test.mjs clickcease.test.mjs google-ads.test.mjs landing-noindex.test.mjs sms-consent.test.mjs legal-pages.test.mjs hero-form.test.mjs` checks validation, spam rejection, the contact sent to GHL, credential handling, confirmed-success handling, the HTTP guards, the rate limit and the SMS opt-in tags, using a mock transport. It also pins the ClickCease and Google Ads tags, the noindex tag, the SMS consent wording, the legal pages and the conversion layout.
 
 ## Landing page photography
 
