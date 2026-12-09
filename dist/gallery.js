@@ -10,17 +10,27 @@ let physical = cloneCount;
 let moving = false;
 let settleTimer;
 
-// Two copies at each end keep both neighboring photos visible during wraparound.
+// Two copies at each end keep both neighboring photos visible during wraparound. They load lazily like
+// the originals, so no gallery photo downloads until the gallery nears the screen. A copied image starts
+// downloading at once while it is outside the page, even with loading="lazy", so each copy's photo gets
+// its address only after the copy is in the page.
 function cloneSlide(slide) {
-  const clone = slide.cloneNode(true);
+  const clone = slide.cloneNode(false);
+  clone.innerHTML = slide.innerHTML.replace(/<img /g, '<img data-deferred ').replace(/ (src|srcset)="/g, ' data-$1="');
   clone.dataset.clone = 'true';
   clone.classList.remove('is-selected');
   clone.setAttribute('aria-hidden', 'true');
-  clone.querySelector('img').loading = 'eager';
   return clone;
 }
 track.prepend(...slides.slice(-cloneCount).map(cloneSlide));
 track.append(...slides.slice(0, cloneCount).map(cloneSlide));
+track.querySelectorAll('img[data-deferred]').forEach(image => {
+  image.removeAttribute('data-deferred');
+  if (image.dataset.srcset) image.srcset = image.dataset.srcset;
+  image.src = image.dataset.src;
+  delete image.dataset.srcset;
+  delete image.dataset.src;
+});
 const renderedSlides = [...track.children];
 
 function position(animate) {
