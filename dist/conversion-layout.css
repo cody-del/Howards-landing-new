@@ -1,0 +1,332 @@
+/* Conversion layout (December 2026): one consultation form in the hero, beside the headline on
+   desktop and right under it on phones, with a shorter hero photo that the form card overlaps.
+   Adapted from Beautiful Blinds' and John Crawford's landing pages. Loaded after website-theme.css. */
+
+/* Arial sized like Manrope, so the hero form doesn't jump when the web font arrives (layout shift). */
+@font-face {
+  font-family: 'Manrope Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans');
+  ascent-override: 102.98%;
+  descent-override: 28.97%;
+  line-gap-override: 0%;
+  size-adjust: 103.52%;
+}
+.conversion-hero-grid :is(.paper-description, .hardwood-form) {
+  font-family: Manrope, 'Manrope Fallback', Arial, sans-serif;
+}
+
+/* Hero photo: drawn by ::before so conversion-layout.js can end it just below the top of the form. */
+.paper-hero {
+  position: relative;
+  isolation: isolate;
+  padding-bottom: 48px;
+  background: #fff;
+}
+.paper-hero::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: -1;
+  height: var(--hero-media-height, 100%);
+  background-color: #36382f;
+  background-image:
+    linear-gradient(100deg, rgb(16 19 16 / 70%) 0%, rgb(16 19 16 / 52%) 50%, rgb(16 19 16 / 34%) 100%),
+    url('https://pub-899998c330a040189ce347d55fca6bec.r2.dev/media/IMG_3704_d7b55e53.webp');
+  background-size: cover;
+  background-position: center 48%;
+}
+.conversion-hero-grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 540px);
+  align-items: start;
+  gap: 64px;
+  width: calc(100% - 128px);
+  max-width: 1360px;
+  margin: 0 auto;
+  padding-top: 136px;
+}
+.conversion-hero-grid .paper-hero-content {
+  align-items: flex-start;
+  padding: 56px 0 0;
+  text-align: left;
+}
+.paper-landing .conversion-hero-grid h1 {
+  max-width: 640px;
+  font-size: clamp(44px, 4.4vw, 64px);
+  text-wrap: balance;
+}
+.conversion-hero-grid .paper-description {
+  max-width: 540px;
+  margin: 22px 0 0 !important;
+}
+
+/* The form card. Labels and inputs stay left aligned at every width. */
+/* A 44px tap target for the header's phone link at every width. */
+.paper-header .paper-header-phone {
+  min-height: 44px;
+}
+
+.consultation-anchor {
+  min-width: 0;
+  scroll-margin-top: 120px;
+}
+.consultation-anchor:focus {
+  outline: none;
+}
+.conversion-hero-grid .hardwood-form {
+  padding: 30px 32px;
+  border-radius: 16px;
+  box-shadow: 0 24px 60px #10131030;
+  text-align: left;
+}
+.conversion-hero-grid .hardwood-form-heading {
+  margin-bottom: 20px;
+  text-align: left;
+}
+.conversion-hero-grid .hardwood-form-heading h2 {
+  margin: 0;
+  color: var(--landing-ink);
+  font: 400 28px/1.2 Georgia, 'Times New Roman', serif;
+  letter-spacing: -.02em;
+  text-wrap: balance;
+}
+.conversion-hero-grid .hardwood-form-fields {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.conversion-hero-grid .hardwood-field-full {
+  grid-column: 1 / -1;
+}
+.conversion-hero-grid .hardwood-field label {
+  margin-bottom: 6px;
+  line-height: 20px;
+}
+.conversion-hero-grid .hardwood-sms legend {
+  line-height: 20px;
+}
+.conversion-hero-grid .hardwood-field input {
+  min-height: 48px;
+  padding: 11px 12px;
+}
+.conversion-hero-grid .hardwood-sms {
+  margin-top: 18px;
+}
+.conversion-hero-grid .hardwood-submit {
+  min-height: 52px;
+  margin-top: 18px;
+}
+.conversion-hero-grid .hardwood-form .hardwood-form-note {
+  margin-top: 12px;
+  padding: 10px 12px;
+}
+.conversion-hero-grid .hardwood-form-note a {
+  display: inline-block;
+  padding-block: 2px;
+}
+.conversion-hero-grid :is(input, button) {
+  scroll-margin-block: 110px 110px;
+}
+.conversion-hero-grid .hardwood-form-success {
+  padding: 40px 32px;
+}
+
+/* One closing call to action that returns to the form. */
+.conversion-closing {
+  max-width: 760px;
+  text-align: center;
+}
+.conversion-closing .hardwood-body {
+  max-width: 600px;
+  margin: 22px auto 0;
+}
+.conversion-closing > .paper-button {
+  margin-top: 30px;
+}
+.conversion-closing-phone {
+  margin-top: 18px !important;
+  color: var(--landing-muted);
+  font-size: 16px;
+}
+.conversion-closing-phone a {
+  display: inline-block;
+  padding-block: 12px;
+  color: var(--landing-ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+/* The reviews' screen-reader-only labels are absolutely positioned; without a positioned card
+   they escaped the scrolling review track and widened the page (horizontal scroll on phones). */
+.google-reviews .review-card {
+  position: relative;
+}
+
+/* Sticky phone bar: Call left, consultation right. conversion-layout.js hides it while the form
+   is on screen or the keyboard is open; CSS also hides it while a form field has focus. */
+.mobile-contact {
+  display: none;
+}
+
+@media (max-width: 1100px) {
+  .conversion-hero-grid {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
+    gap: 40px;
+    width: calc(100% - 80px);
+  }
+}
+@media (max-width: 1000px) {
+  .conversion-hero-grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    max-width: 640px;
+    padding-top: 132px;
+  }
+  .conversion-hero-grid .paper-hero-content {
+    align-items: center;
+    padding: 0;
+    text-align: center;
+  }
+  .conversion-hero-grid .paper-description {
+    margin: 18px auto 0 !important;
+  }
+}
+@media (max-width: 767px) {
+  .paper-hero {
+    padding-bottom: 32px;
+  }
+  .paper-hero::before {
+    background-image:
+      linear-gradient(180deg, rgb(16 19 16 / 50%), rgb(16 19 16 / 62%)),
+      url('https://pub-899998c330a040189ce347d55fca6bec.r2.dev/media/IMG_3704_d7b55e53.webp');
+  }
+  .conversion-hero-grid {
+    gap: 16px;
+    width: calc(100% - 32px);
+    padding-top: 96px;
+  }
+  /* The theme shrinks the header phone to 36x40 below 420px; keep a 44px tap target. */
+  .paper-header .paper-header-phone {
+    min-width: 44px;
+    width: 44px;
+    height: 44px;
+  }
+  .paper-hero .landing-kicker {
+    display: none;
+  }
+  .paper-landing .conversion-hero-grid h1 {
+    font-size: clamp(30px, 8.4vw, 38px);
+    line-height: 1.12;
+  }
+  .conversion-hero-grid .paper-description {
+    margin-top: 12px !important;
+    font-size: 15px;
+    line-height: 1.55;
+  }
+  .consultation-anchor {
+    scroll-margin-top: 92px;
+  }
+  .conversion-hero-grid .hardwood-form {
+    padding: 20px 16px;
+    border-radius: 14px;
+  }
+  .conversion-hero-grid .hardwood-sms-option {
+    gap: 8px;
+  }
+  .conversion-hero-grid .hardwood-form-heading {
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .conversion-hero-grid .hardwood-form-heading h2 {
+    font-size: 24px;
+  }
+  .conversion-hero-grid .hardwood-form-fields {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+  }
+  .conversion-hero-grid .hardwood-sms {
+    margin-top: 16px;
+  }
+  .conversion-hero-grid .hardwood-submit {
+    margin-top: 16px;
+  }
+  .conversion-hero-grid .hardwood-form-success {
+    padding: 32px 20px;
+  }
+  .hardwood-made-copy,
+  .hardwood-service-area-copy,
+  .hardwood-gallery-heading,
+  .hardwood-value h2 {
+    text-align: center;
+  }
+
+  .mobile-contact {
+    position: fixed;
+    z-index: 900;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    display: grid;
+    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    gap: 8px;
+    padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
+    border-top: 1px solid var(--landing-rule);
+    background: #fffffff7;
+    box-shadow: 0 -8px 24px #27271f1f;
+  }
+  .mobile-contact[hidden],
+  body:has(.hardwood-form:focus-within) .mobile-contact {
+    display: none;
+  }
+  .mobile-contact a {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-height: 52px;
+    padding: 8px 12px;
+    border: 1px solid transparent;
+    border-radius: 32px;
+    font: 600 15px/1.2 Manrope, Arial, sans-serif;
+    text-align: center;
+  }
+  .mobile-contact-call {
+    border-color: #2c2c24 !important;
+    color: #2c2c24;
+  }
+  .mobile-contact-quote {
+    background: var(--landing-gold);
+    color: #fff;
+  }
+  .mobile-contact a:focus-visible {
+    outline: 2px solid var(--landing-gold);
+    outline-offset: 2px;
+  }
+  /* Room for the bar below the footer's links. */
+  .site-footer {
+    padding-bottom: calc(40px + 76px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 360px) {
+  .mobile-contact {
+    padding-inline: 8px;
+  }
+  .mobile-contact a {
+    padding-inline: 8px;
+    font-size: 14px;
+  }
+}
+
+/* The invisible Turnstile frame adds no space, so the button doesn't move when it loads.
+   If Cloudflare asks for a tick, the widget still shows above the button. */
+.conversion-hero-grid .lead-form-turnstile {
+  margin-top: 0;
+}
+.conversion-hero-grid .hardwood-form .lead-form-turnstile + .hardwood-submit {
+  margin-top: 18px;
+}
+@media (max-width: 767px) {
+  .conversion-hero-grid .hardwood-form .lead-form-turnstile + .hardwood-submit {
+    margin-top: 16px;
+  }
+}

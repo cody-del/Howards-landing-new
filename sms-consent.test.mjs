@@ -45,7 +45,7 @@ test('without JavaScript the opt-ins are hidden with the rest of the form', () =
 
 // Runs form.js against a stub page, submits once and returns the JSON it posted.
 async function posted({smsTransactional, smsMarketing}) {
-  const values = {firstName: 'Jane', lastName: 'Doe', phone: '(303) 555-0100', email: 'jane@example.com'};
+  const values = {fullName: 'Jane Doe', phone: '(303) 555-0100', email: 'jane@example.com'};
   const node = () => ({hidden: true, textContent: '', disabled: false, setAttribute() {}, removeAttribute() {}, getAttribute: () => null, addEventListener() {}, focus() {}});
   const elements = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, {...node(), value}]));
   elements.smsTransactional = {...node(), checked: smsTransactional};
@@ -74,6 +74,10 @@ test('form.js sends both opt-ins as booleans', async () => {
       const body = await posted({smsTransactional, smsMarketing});
       assert.equal(body.smsTransactional, smsTransactional);
       assert.equal(body.smsMarketing, smsMarketing);
+      // The Full name box is split into the firstName and lastName the API expects.
+      assert.equal(body.firstName, 'Jane');
+      assert.equal(body.lastName, 'Doe');
+      assert.equal('fullName' in body, false);
     }
   }
 });

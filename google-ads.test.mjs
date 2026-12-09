@@ -38,7 +38,7 @@ test('the lead conversion fires only after GHL confirms the lead', () => {
 
 // Runs form.js against a stub page and submits the form once, returning every gtag call.
 async function submitForm({ok = true, body = {success: true, contactId: 'abc123'}, email = ' Jane.Doe@Example.COM ', hostname = 'localhost'} = {}) {
-  const values = {firstName: 'Jane', lastName: 'Doe', phone: '(303) 555-0100', email};
+  const values = {fullName: 'Jane Doe', phone: '(303) 555-0100', email};
   const node = () => ({hidden: true, textContent: '', disabled: false, setAttribute() {}, removeAttribute() {}, getAttribute: () => null, addEventListener() {}, focus() {}});
   const elements = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, {...node(), value}]));
   elements.smsTransactional = {...node(), checked: false};
