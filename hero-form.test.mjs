@@ -30,14 +30,31 @@ test('the form asks for full name, phone and email only (plus the hidden trap an
 
 test('every consultation link scrolls to the one form', () => {
   const hashLinks = [...html.matchAll(/href="#([^"]*)"/g)].map(([, target]) => target);
-  // Only the skip link points anywhere else.
-  assert.deepEqual([...new Set(hashLinks)].sort(), ['consultation', 'paper-heading']);
+  // Only the skip link and the form's Google rating line (to the reviews) point anywhere else.
+  assert.deepEqual([...new Set(hashLinks)].sort(), ['consultation', 'paper-heading', 'reviews']);
+  assert.equal(hashLinks.filter(target => target === 'reviews').length, 1);
   assert.ok(hashLinks.filter(target => target === 'consultation').length >= 4);
   for (const [, href, text] of html.matchAll(/<a\b[^>]*href="([^"]*)"[^>]*>([\s\S]*?)<\/a>/g)) {
     if (/consultation|quote/i.test(text.replace(/<[^>]+>/g, '')) && !href.startsWith('https://howardsdraperies.com/')) {
       assert.equal(href, '#consultation', text);
     }
   }
+});
+
+test('the form card shows the verified Google rating between its heading and the first field', () => {
+  // Google Business Profile "Howard's Draperies, Blinds, & Shades", Boulder CO: 4.8 from 37 reviews, read 2026-12-10.
+  const trust = form.match(/<p class="form-trust"><a href="#reviews"><span class="form-trust-stars" aria-hidden="true">(?:<svg\b[^>]*>[\s\S]*?<\/svg>){5}<\/span>([^<]*)<\/a><\/p>/);
+  assert.ok(trust, 'rating line missing');
+  assert.equal(trust[1], '4.8 on Google · 37 reviews');
+  assert.ok(form.indexOf('</h2>') < trust.index && trust.index < form.indexOf('<input'));
+  assert.equal(html.match(/on Google · /g)?.length, 1);
+  assert.equal(html.match(/id="reviews"/g)?.length, 1);
+});
+
+test('the name field has no example name for a placeholder', () => {
+  const name = form.match(/<input id="fullName"[^>]*>/)[0];
+  assert.doesNotMatch(name, /placeholder=/);
+  assert.doesNotMatch(html, /Smith/);
 });
 
 test('the sticky phone bar has Call on the left and the form on the right, and starts hidden', () => {

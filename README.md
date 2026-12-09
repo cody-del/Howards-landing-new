@@ -28,6 +28,8 @@ Since December 2026 the page follows the layout of Beautiful Blinds' and John Cr
 - **Sticky phone bar** (phones only): Call on the left, Request a Consultation on the right. It starts hidden and `conversion-layout.js` shows it only once the form is off screen; it hides again while a form field has focus or the on-screen keyboard is open.
 - **Removed as repetition:** the hero checklist, the hero's call and consultation buttons, the "Since 1976 / Hunter Douglas / Custom Fit" strip, the form's reassurance line, the closing checklist and call button, and the service-area button. The reviews, photos, gallery, benefits, service-area map and every section id used by ad sitelinks (`#reviews`, `#why-howards`, `#benefits`, `#service-area`, `#gallery`, `#consultation`) stay.
 
+Under the form heading, one line shows the Google rating (4.8 from 37 reviews, read from the Google Business Profile on 2026-12-10) and links to `#reviews`; refresh the numbers in `dist/index.html` and `hero-form.test.mjs` together. On phones the form's spacing and line heights are tightened (CSS only) so the button ends on the first 390x844 screen under the two SMS opt-ins; the opt-in wording, order and 12px text are unchanged, and `sms-consent.test.mjs` pins the opt-in block byte for byte. The name field has no example placeholder, and the remaining placeholders are a lighter grey than typed text.
+
 `dist/conversion-layout.css` holds the layout (loaded after `website-theme.css`), including a size-matched fallback for Manrope so the form doesn't move when the web font arrives. `hero-form.test.mjs` pins one form, its place in the hero, the fields, the links to it, the sticky bar and the full-name split.
 
 ## Consultation form
