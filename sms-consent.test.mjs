@@ -24,6 +24,16 @@ test('the form has two separate, optional, unticked SMS opt-ins', () => {
   assert.ok(form.includes('<legend>Text messages (optional)</legend>'));
 });
 
+// The whole opt-in block, byte for byte: wording, box order and each label's for/id pairing.
+// The phone layout was made more compact in December 2026 with CSS only; this keeps it that way.
+const SMS_FIELDSET = `<fieldset class="hardwood-sms hardwood-consent"><legend>Text messages (optional)</legend><label class="hardwood-sms-option" for="smsTransactional"><input id="smsTransactional" name="smsTransactional" type="checkbox"/><span>I consent to receive transactional messages from <strong>VVD Ventures LLC DBA Howard's Draperies</strong> at the phone number provided. Message frequency may vary. Message &amp; Data rates may apply. Reply <strong>HELP</strong> for help or <strong>STOP</strong> to opt out.</span></label><label class="hardwood-sms-option" for="smsMarketing"><input id="smsMarketing" name="smsMarketing" type="checkbox"/><span>I consent to receive marketing and promotional messages from <strong>VVD Ventures LLC DBA Howard's Draperies</strong> at the phone number provided. Message frequency may vary. Message &amp; Data rates may apply. Reply <strong>HELP</strong> for help or <strong>STOP</strong> to opt out.</span></label></fieldset>`;
+
+test('the SMS opt-in block is byte-identical to the registered wording', () => {
+  assert.equal(form.match(/<fieldset\b[\s\S]*?<\/fieldset>/)?.[0], SMS_FIELDSET);
+  assert.deepEqual([...SMS_FIELDSET.matchAll(/<label class="hardwood-sms-option" for="([^"]+)"><input id="([^"]+)"/g)].map(([, f, id]) => [f, id]),
+    [['smsTransactional', 'smsTransactional'], ['smsMarketing', 'smsMarketing']]);
+});
+
 test('each opt-in names the registered business and carries the full disclosure', () => {
   for (const kind of ['transactional messages', 'marketing and promotional messages']) {
     assert.ok(form.includes(`I consent to receive ${kind} from <strong>${BUSINESS}</strong>${DISCLOSURE}`), kind);
