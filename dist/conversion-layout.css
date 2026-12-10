@@ -326,7 +326,9 @@
     bottom: 0;
     left: 0;
     display: grid;
-    grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
+    /* The call side is as wide as "Call (303) 449-4337" needs (Google Ads call tracking swaps that
+       visible number for ad visitors); the consultation link takes the rest. */
+    grid-template-columns: auto minmax(0, 1fr);
     gap: 8px;
     padding: 8px 12px calc(8px + env(safe-area-inset-bottom, 0px));
     border-top: 1px solid var(--landing-rule);
@@ -352,6 +354,10 @@
   .mobile-contact-call {
     border-color: #2c2c24 !important;
     color: #2c2c24;
+    white-space: nowrap;
+  }
+  .mobile-contact-call svg {
+    flex: none;
   }
   .mobile-contact-quote {
     background: var(--landing-gold);

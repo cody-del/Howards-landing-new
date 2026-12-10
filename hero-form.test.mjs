@@ -65,6 +65,25 @@ test('the sticky phone bar has Call on the left and the form on the right, and s
   assert.ok(html.includes('<script src="conversion-layout.js?v=20261210"></script>'));
 });
 
+test('the sticky bar shows the number its call link dials, so call tracking can swap it', async () => {
+  const bar = html.slice(html.indexOf('<nav class="mobile-contact"'), html.indexOf('</nav>', html.indexOf('<nav class="mobile-contact"')));
+  const call = bar.match(/<a class="mobile-contact-call" href="([^"]+)" aria-label="([^"]+)">[\s\S]*?<\/svg><span>([^<]+)<\/span><\/a>/);
+  assert.ok(call, 'call link with an icon and a text label');
+  const [, href, ariaLabel, text] = call;
+  assert.equal(href, 'tel:+13034494337');
+  assert.equal(text, 'Call (303) 449-4337');
+  const digits = href.replace(/\D/g, '').slice(-10);
+  assert.equal(text, `Call (${digits.slice(0, 3)}) ${digits.slice(3, 6)}-${digits.slice(6)}`);
+  assert.equal(ariaLabel, 'Call Howard’s Draperies at (303) 449-4337');
+  assert.match(bar, /<a class="mobile-contact-quote" href="#consultation">Request a Consultation<\/a>$/);
+  // The call side never wraps or clips its number on a 320 px phone.
+  const css = await readFile(new URL('./dist/conversion-layout.css', import.meta.url), 'utf8');
+  assert.match(css, /\.mobile-contact \{[^}]*grid-template-columns: auto minmax\(0, 1fr\);/);
+  assert.match(css, /\.mobile-contact-call \{[^}]*white-space: nowrap;/);
+  assert.match(css, /\.mobile-contact-call svg \{\s*flex: none;/);
+  assert.ok(html.includes('<link rel="stylesheet" href="conversion-layout.css?v=20261210-callbar"/>'));
+});
+
 // Runs form.js against a stub page; returns what it posted (or null) and the name error shown.
 async function submit(fullName) {
   const node = () => ({hidden: true, textContent: '', disabled: false, setAttribute() {}, removeAttribute() {}, getAttribute: () => null, addEventListener() {}, focus() {}});
