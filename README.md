@@ -117,6 +117,7 @@ The page is opened from Google Ads on phones, so the first screen has to paint f
 - **Hero photo:** drawn by `.paper-hero::before` in `conversion-layout.css`, the 1400-pixel photo on desktop and the 900-pixel copy below 768 px. `index.html` preloads the same two files with `fetchpriority="high"` and matching `media`. Change the CSS and the preloads together, or the photo downloads twice.
 - **Fonts:** Manrope and Inter are self-hosted in `dist/assets/fonts/` (the latin files Google Fonts served, SIL Open Font License), so no stylesheet waits on fonts.googleapis.com. Manrope is preloaded; Inter is only used by the map's attribution. Lora was dropped: no text on the page used it.
 - **Map:** `service-area.js` loads Leaflet and its stylesheet only when the map is within 600 px of the screen. The map box keeps its CSS height meanwhile.
+- **Map on phones:** On touch screens (`pointer: coarse`) one-finger dragging is off, so a swipe over the map scrolls the page instead of panning the map; pinch zoom and the +/- buttons still work, and mouse users can still drag. `service-area.test.mjs` checks it.
 - **Photos below the hero:** all `loading="lazy"` with `srcset`. `gallery.js` gives its wraparound copies their image addresses only after they are in the page, because a copied image downloads straight away otherwise.
 
 The tracking tags (ClickCease, the Google tag, GA4, call tracking, Turnstile) are left exactly as they are; they are now most of what a phone downloads before the page settles.

@@ -27,7 +27,10 @@
  } else start();
 
  function draw() {
- const map=L.map(element,{scrollWheelZoom:false,minZoom:7,maxZoom:15,zoomSnap:.25,zoomControl:false});
+ // On touch screens a one-finger swipe must scroll the page, not pan the map, or visitors get stuck
+ // on it. Pinch and the +/- buttons still work there.
+ const touchFirst=window.matchMedia?.('(pointer: coarse)').matches===true;
+ const map=L.map(element,{scrollWheelZoom:false,dragging:!touchFirst,minZoom:7,maxZoom:15,zoomSnap:.25,zoomControl:false});
  map.attributionControl.setPrefix(false);
  L.control.zoom({position:"bottomright"}).addTo(map);
  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
