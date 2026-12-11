@@ -88,7 +88,7 @@ test('form.js sends the token with the lead, asks for a tick when needed, and re
 });
 
 // Runs the page script's humanCheck() on its own, against a stub page and a stub Turnstile.
-function loadHumanCheck({hostname = 'example.netlify.app', turnstile, scriptFails = false} = {}) {
+function loadHumanCheck({hostname = 'example.netlify.app', turnstile, scriptFails = false, focusInForm = false} = {}) {
   const start = clientSource.indexOf('const TURNSTILE_LIVE_HOSTS');
   const end = clientSource.indexOf('\n}\n', clientSource.indexOf('function humanCheck(')) + 3;
   const clock = {now: 1000};
@@ -109,12 +109,13 @@ function loadHumanCheck({hostname = 'example.netlify.app', turnstile, scriptFail
     window, location: window.location,
     document: {
       createElement: element,
+      activeElement: focusInForm ? 'a form field' : 'the page body',
       head: {append: script => {
         scripts.push(script.src);
         queueMicrotask(() => { if (scriptFails) script.onerror(); else { window.turnstile = turnstile; window.onTurnstileLoad(); } });
       }},
     },
-    form: {querySelector: selector => {
+    form: {contains: node => node === 'a form field', querySelector: selector => {
       assert.equal(selector, 'button[type="submit"]');
       return {
         before() { throw new Error('the Turnstile widget must not go above the submit button'); },
@@ -206,9 +207,9 @@ test('the widget goes directly below the submit button, inside the form, so a ch
   assert.doesNotMatch(clientSource, /\.before\(container\)/);
 });
 
-test('a challenge shows a short note and scrolls the widget into view; the note clears when it is done', async () => {
+test('a challenge for a visitor in the form shows a short note and scrolls the widget into view; the note clears when it is done', async () => {
   const widget = stubWidget({tick: true, token: ''});
-  const {check, afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile});
+  const {check, afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: true});
   await settle();
   assert.equal(note.textContent, 'One quick check: tap the box below the button.');
   assert.equal(container.classList.contains('is-interactive'), true);
@@ -219,4 +220,14 @@ test('a challenge shows a short note and scrolls the widget into view; the note 
   widget.options['after-interactive-callback']();
   assert.equal(note.textContent, '');
   assert.equal(container.classList.contains('is-interactive'), false);
+});
+
+test('a challenge while the visitor is outside the form shows the note but never scrolls the page', async () => {
+  const widget = stubWidget({tick: true, token: ''});
+  const {afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: false});
+  await settle();
+  await settle();
+  assert.equal(note.textContent, 'One quick check: tap the box below the button.');
+  assert.equal(container.scrolled.length, 0);
+  assert.match(clientSource, /if \(form\.contains\(document\.activeElement\)\) \{\s*setTimeout\(\(\) => \{ try \{ container\.scrollIntoView\(\{block: 'nearest'\}\);/);
 });

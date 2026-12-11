@@ -61,8 +61,12 @@ function humanCheck(form) {
           needsTick = true;
           note.textContent = 'One quick check: tap the box below the button.';
           container.classList.add('is-interactive');
-          // Once the challenge has its size, bring it on screen without jumping the page.
-          setTimeout(() => { try { container.scrollIntoView({block: 'nearest'}); } catch {} }, 150);
+          // Once the challenge has its size, bring it on screen, but only for a visitor who is in
+          // the form. Someone still reading the page is never scrolled by a challenge (that would
+          // be a layout shift they didn't cause).
+          if (form.contains(document.activeElement)) {
+            setTimeout(() => { try { container.scrollIntoView({block: 'nearest'}); } catch {} }, 150);
+          }
         },
         'after-interactive-callback': () => {
           note.textContent = '';
