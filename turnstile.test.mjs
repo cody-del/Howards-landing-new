@@ -99,7 +99,7 @@ function loadHumanCheck({hostname = 'example.netlify.app', turnstile, scriptFail
   const element = tag => {
     const classes = new Set();
     return {
-      tag, attributes: {}, textContent: '', scrolled: [],
+      tag, attributes: {}, textContent: '', scrolled: [], style: {}, getBoundingClientRect: () => ({height: 39}),
       setAttribute(name, value) { this.attributes[name] = value; },
       classList: {add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name)},
       scrollIntoView(options) { this.scrolled.push(options); },
@@ -207,17 +207,37 @@ test('the widget goes directly below the submit button, inside the form, so a ch
   assert.doesNotMatch(clientSource, /\.before\(container\)/);
 });
 
-test('a challenge for a visitor in the form shows a short note and scrolls the widget into view; the note clears when it is done', async () => {
+test('a challenge for a visitor in the form shows a short note and scrolls the widget into view; when it is done the note confirms and the spacing stays', async () => {
   const widget = stubWidget({tick: true, token: ''});
   const {check, afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: true});
   await settle();
-  assert.equal(note.textContent, 'One quick check: tap the box below the button.');
+  assert.equal(note.textContent, 'One quick check: tick the box below the button.');
   assert.equal(container.classList.contains('is-interactive'), true);
   await settle();
   assert.equal(JSON.stringify(container.scrolled), JSON.stringify([{block: 'nearest'}]));
   // The existing "please tick the box" path is unchanged.
   assert.equal(await check.token(), null);
+  // Cloudflare's success box stays on screen, so nothing above it moves: the spacing class stays
+  // and the same polite live region announces the result.
   widget.options['after-interactive-callback']();
+  assert.equal(note.textContent, 'Thanks — check complete.');
+  assert.equal(container.classList.contains('is-interactive'), true);
+  // The note keeps the height it had (two lines on a narrow phone), so the box can't move up.
+  assert.equal(note.style.minHeight, '39px');
+  // Only a reset (after a send attempt) takes the box away, and the note and spacing with it.
+  check.reset();
+  assert.equal(note.textContent, '');
+  assert.equal(note.style.minHeight, '');
+  assert.equal(container.classList.contains('is-interactive'), false);
+});
+
+test('an expired token is refreshed and the old challenge note is cleared with it', async () => {
+  const widget = stubWidget({tick: true, token: ''});
+  const {check, afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: true});
+  await settle();
+  widget.options['after-interactive-callback']();
+  widget.expired = true;
+  assert.equal(await check.token(), 'token-2');
   assert.equal(note.textContent, '');
   assert.equal(container.classList.contains('is-interactive'), false);
 });
@@ -227,7 +247,7 @@ test('a challenge while the visitor is outside the form shows the note but never
   const {afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: false});
   await settle();
   await settle();
-  assert.equal(note.textContent, 'One quick check: tap the box below the button.');
+  assert.equal(note.textContent, 'One quick check: tick the box below the button.');
   assert.equal(container.scrolled.length, 0);
   assert.match(clientSource, /if \(form\.contains\(document\.activeElement\)\) \{\s*setTimeout\(\(\) => \{ try \{ container\.scrollIntoView\(\{block: 'nearest'\}\);/);
 });

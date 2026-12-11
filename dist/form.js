@@ -33,6 +33,9 @@ function humanCheck(form) {
   // When the current token arrived. Cloudflare honours a token for 300 s; a visitor who leaves
   // the tab open while filling the form could otherwise send a stale one ("timeout-or-duplicate").
   let issuedAt = 0;
+  // Clears the challenge note and its spacing. Only called when the widget is reset, because a
+  // reset is what takes Cloudflare's box (challenge or success tick) off the screen.
+  let clearNote = () => {};
   try {
     // Below the submit button, still inside the form: in interaction-only mode the widget is
     // empty for most visitors, and when Cloudflare does show a challenge (~65 px) it now opens
@@ -44,6 +47,7 @@ function humanCheck(form) {
     note.className = 'lead-form-turnstile-note';
     note.setAttribute('aria-live', 'polite');
     form.querySelector('button[type="submit"]').after(note, container);
+    clearNote = () => { note.textContent = ''; note.style.minHeight = ''; container.classList.remove('is-interactive'); };
     turnstileLoaded ??= new Promise((resolve, reject) => {
       window.onTurnstileLoad = resolve;
       const script = document.createElement('script');
@@ -59,7 +63,7 @@ function humanCheck(form) {
         callback: () => { issuedAt = Date.now(); },
         'before-interactive-callback': () => {
           needsTick = true;
-          note.textContent = 'One quick check: tap the box below the button.';
+          note.textContent = 'One quick check: tick the box below the button.';
           container.classList.add('is-interactive');
           // Once the challenge has its size, bring it on screen, but only for a visitor who is in
           // the form. Someone still reading the page is never scrolled by a challenge (that would
@@ -69,8 +73,11 @@ function humanCheck(form) {
           }
         },
         'after-interactive-callback': () => {
-          note.textContent = '';
-          container.classList.remove('is-interactive');
+          // Cloudflare's success box stays on screen, so the note and the spacing stay too (clearing
+          // them pulled the box up ~37 px, a layout shift). The same polite live region confirms;
+          // it keeps its height, so a two-line note on a narrow phone doesn't shrink to one line.
+          note.style.minHeight = `${note.getBoundingClientRect().height}px`;
+          note.textContent = 'Thanks — check complete.';
         },
         'error-callback': () => { failed = true; },
       });
@@ -87,6 +94,7 @@ function humanCheck(form) {
         if (widget !== undefined && !failed && (window.turnstile.isExpired?.(widget) || (issuedAt && Date.now() - issuedAt > 270000))) {
           issuedAt = 0;
           window.turnstile.reset(widget);
+          clearNote();
         }
       } catch {}
       for (let waited = 0; waited < 8000; waited += 200) {
@@ -99,7 +107,7 @@ function humanCheck(form) {
     },
     // Tokens work once, so every send attempt needs a fresh one.
     reset() {
-      try { if (widget !== undefined) { issuedAt = 0; window.turnstile.reset(widget); } } catch {}
+      try { if (widget !== undefined) { issuedAt = 0; window.turnstile.reset(widget); clearNote(); } } catch {}
     },
   };
 }
