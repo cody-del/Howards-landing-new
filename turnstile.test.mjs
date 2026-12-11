@@ -231,3 +231,12 @@ test('a challenge while the visitor is outside the form shows the note but never
   assert.equal(container.scrolled.length, 0);
   assert.match(clientSource, /if \(form\.contains\(document\.activeElement\)\) \{\s*setTimeout\(\(\) => \{ try \{ container\.scrollIntoView\(\{block: 'nearest'\}\);/);
 });
+
+test('the challenge note stays in the accessibility tree while empty, so screen readers announce it when filled', () => {
+  const css = readFileSync(new URL('./dist/styles.css', import.meta.url), 'utf8');
+  const rules = [...css.matchAll(/([^{}]*lead-form-turnstile-note[^{}]*)\{([^}]*)\}/g)];
+  assert.ok(rules.length > 0, 'expected a rule for the note');
+  for (const [, selector, body] of rules) {
+    assert.doesNotMatch(body, /display\s*:\s*none|visibility\s*:\s*hidden/, `${selector.trim()} must not hide the live region`);
+  }
+});

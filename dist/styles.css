@@ -1177,6 +1177,8 @@
   line-height: 1.5;
   text-align: center;
 }
+/* Keep the empty live region in the accessibility tree (no display:none) so
+   screen readers announce the note when a challenge fills it. */
 .lead-form-turnstile-note:empty {
-  display: none;
+  margin: 0;
 }
