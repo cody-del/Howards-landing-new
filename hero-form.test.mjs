@@ -57,6 +57,22 @@ test('the name field has no example name for a placeholder', () => {
   assert.doesNotMatch(html, /Smith/);
 });
 
+test('placeholders reach 4.5:1 on the field and stay lighter than typed text (WCAG 2.2 1.4.3)', async () => {
+  const css = await readFile(new URL('./dist/conversion-layout.css', import.meta.url), 'utf8');
+  const theme = await readFile(new URL('./dist/website-theme.css', import.meta.url), 'utf8');
+  const placeholder = css.match(/\.conversion-hero-grid \.hardwood-field input::placeholder \{\s*color: (#[0-9a-f]{6});/)[1];
+  const field = theme.match(/\.hardwood-field input\{[^}]*background:(#[0-9a-f]{6})/)[1];
+  const ink = theme.match(/--landing-ink:(#[0-9a-f]{6})/)[1];
+  const luminance = hex => {
+    const [r, g, b] = [1, 3, 5].map(i => parseInt(hex.slice(i, i + 2), 16) / 255)
+      .map(v => v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  };
+  const ratio = (a, b) => (Math.max(luminance(a), luminance(b)) + 0.05) / (Math.min(luminance(a), luminance(b)) + 0.05);
+  assert.ok(ratio(placeholder, field) >= 4.5, `placeholder ${placeholder} on ${field} is ${ratio(placeholder, field).toFixed(2)}:1`);
+  assert.ok(luminance(placeholder) > luminance(ink), 'placeholder must stay lighter than typed text');
+});
+
 test('the sticky phone bar has Call on the left and the form on the right, and starts hidden', () => {
   const bar = html.slice(html.indexOf('<nav class="mobile-contact"'), html.indexOf('</nav>', html.indexOf('<nav class="mobile-contact"')));
   assert.ok(bar.startsWith('<nav class="mobile-contact" aria-label="Quick contact" hidden>'));
@@ -81,7 +97,7 @@ test('the sticky bar shows the number its call link dials, so call tracking can 
   assert.match(css, /\.mobile-contact \{[^}]*grid-template-columns: auto minmax\(0, 1fr\);/);
   assert.match(css, /\.mobile-contact-call \{[^}]*white-space: nowrap;/);
   assert.match(css, /\.mobile-contact-call svg \{\s*flex: none;/);
-  assert.ok(html.includes('<link rel="stylesheet" href="conversion-layout.css?v=20261210-callbar"/>'));
+  assert.ok(html.includes('<link rel="stylesheet" href="conversion-layout.css?v=20261212-placeholder"/>'));
 });
 
 // Runs form.js against a stub page; returns what it posted (or null) and the name error shown.
