@@ -34,9 +34,16 @@ function humanCheck(form) {
   // the tab open while filling the form could otherwise send a stale one ("timeout-or-duplicate").
   let issuedAt = 0;
   try {
+    // Below the submit button, still inside the form: in interaction-only mode the widget is
+    // empty for most visitors, and when Cloudflare does show a challenge (~65 px) it now opens
+    // under the button instead of pushing the button down after the page has settled (CLS).
     const container = document.createElement('div');
     container.className = 'lead-form-turnstile';
-    form.querySelector('button[type="submit"]').before(container);
+    // A short note, announced politely, that appears only while a challenge is showing.
+    const note = document.createElement('p');
+    note.className = 'lead-form-turnstile-note';
+    note.setAttribute('aria-live', 'polite');
+    form.querySelector('button[type="submit"]').after(note, container);
     turnstileLoaded ??= new Promise((resolve, reject) => {
       window.onTurnstileLoad = resolve;
       const script = document.createElement('script');
@@ -50,7 +57,21 @@ function humanCheck(form) {
         sitekey: TURNSTILE_SITE_KEY, action: 'consultation', size: 'flexible', appearance: 'interaction-only',
         'refresh-expired': 'auto',
         callback: () => { issuedAt = Date.now(); },
-        'before-interactive-callback': () => { needsTick = true; },
+        'before-interactive-callback': () => {
+          needsTick = true;
+          note.textContent = 'One quick check: tap the box below the button.';
+          container.classList.add('is-interactive');
+          // Once the challenge has its size, bring it on screen, but only for a visitor who is in
+          // the form. Someone still reading the page is never scrolled by a challenge (that would
+          // be a layout shift they didn't cause).
+          if (form.contains(document.activeElement)) {
+            setTimeout(() => { try { container.scrollIntoView({block: 'nearest'}); } catch {} }, 150);
+          }
+        },
+        'after-interactive-callback': () => {
+          note.textContent = '';
+          container.classList.remove('is-interactive');
+        },
         'error-callback': () => { failed = true; },
       });
     }).catch(() => { failed = true; });

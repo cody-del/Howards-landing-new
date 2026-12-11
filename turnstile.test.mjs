@@ -88,28 +88,46 @@ test('form.js sends the token with the lead, asks for a tick when needed, and re
 });
 
 // Runs the page script's humanCheck() on its own, against a stub page and a stub Turnstile.
-function loadHumanCheck({hostname = 'example.netlify.app', turnstile, scriptFails = false} = {}) {
+function loadHumanCheck({hostname = 'example.netlify.app', turnstile, scriptFails = false, focusInForm = false} = {}) {
   const start = clientSource.indexOf('const TURNSTILE_LIVE_HOSTS');
   const end = clientSource.indexOf('\n}\n', clientSource.indexOf('function humanCheck(')) + 3;
   const clock = {now: 1000};
   const scripts = [];
+  // What humanCheck() put after the submit button, in order.
+  const afterButton = [];
   const window = {location: {hostname}};
+  const element = tag => {
+    const classes = new Set();
+    return {
+      tag, attributes: {}, textContent: '', scrolled: [],
+      setAttribute(name, value) { this.attributes[name] = value; },
+      classList: {add: name => classes.add(name), remove: name => classes.delete(name), contains: name => classes.has(name)},
+      scrollIntoView(options) { this.scrolled.push(options); },
+    };
+  };
   const context = {
     window, location: window.location,
     document: {
-      createElement: () => ({}),
+      createElement: element,
+      activeElement: focusInForm ? 'a form field' : 'the page body',
       head: {append: script => {
         scripts.push(script.src);
         queueMicrotask(() => { if (scriptFails) script.onerror(); else { window.turnstile = turnstile; window.onTurnstileLoad(); } });
       }},
     },
-    form: {querySelector: () => ({before() {}})},
+    form: {contains: node => node === 'a form field', querySelector: selector => {
+      assert.equal(selector, 'button[type="submit"]');
+      return {
+        before() { throw new Error('the Turnstile widget must not go above the submit button'); },
+        after(...nodes) { afterButton.push(...nodes); },
+      };
+    }},
     // humanCheck's own waits (the 8-second wait for a token) run instantly here.
     setTimeout: callback => setImmediate(callback),
     Date: {now: () => clock.now},
   };
   vm.runInNewContext(`${clientSource.slice(start, end)}\nthis.siteKey = TURNSTILE_SITE_KEY; this.check = humanCheck(form);`, context);
-  return {check: context.check, siteKey: context.siteKey, scripts, clock};
+  return {check: context.check, siteKey: context.siteKey, scripts, clock, afterButton};
 }
 
 // A stub widget that issues token-1, token-2, ... and counts resets; each reset issues the next token.
@@ -172,5 +190,53 @@ test('an expired token, or one older than 270 s, is swapped for a fresh one; a n
     await settle();
     loaded.clock.now += age;
     assert.equal(await loaded.check.token(), expected, `age ${age}`);
+  }
+});
+
+test('the widget goes directly below the submit button, inside the form, so a challenge never moves the button', async () => {
+  const widget = stubWidget();
+  const {check, afterButton} = loadHumanCheck({turnstile: widget.turnstile});
+  await settle();
+  // The polite note, then the widget container, straight after the button.
+  assert.deepEqual(afterButton.map(node => node.className), ['lead-form-turnstile-note', 'lead-form-turnstile']);
+  assert.equal(afterButton[0].attributes['aria-live'], 'polite');
+  assert.equal(afterButton[0].textContent, '');
+  assert.equal(await check.token(), 'token-1');
+  // And in the page source: after the button, never before it.
+  assert.match(clientSource, /form\.querySelector\('button\[type="submit"\]'\)\.after\(note, container\);/);
+  assert.doesNotMatch(clientSource, /\.before\(container\)/);
+});
+
+test('a challenge for a visitor in the form shows a short note and scrolls the widget into view; the note clears when it is done', async () => {
+  const widget = stubWidget({tick: true, token: ''});
+  const {check, afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: true});
+  await settle();
+  assert.equal(note.textContent, 'One quick check: tap the box below the button.');
+  assert.equal(container.classList.contains('is-interactive'), true);
+  await settle();
+  assert.equal(JSON.stringify(container.scrolled), JSON.stringify([{block: 'nearest'}]));
+  // The existing "please tick the box" path is unchanged.
+  assert.equal(await check.token(), null);
+  widget.options['after-interactive-callback']();
+  assert.equal(note.textContent, '');
+  assert.equal(container.classList.contains('is-interactive'), false);
+});
+
+test('a challenge while the visitor is outside the form shows the note but never scrolls the page', async () => {
+  const widget = stubWidget({tick: true, token: ''});
+  const {afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: false});
+  await settle();
+  await settle();
+  assert.equal(note.textContent, 'One quick check: tap the box below the button.');
+  assert.equal(container.scrolled.length, 0);
+  assert.match(clientSource, /if \(form\.contains\(document\.activeElement\)\) \{\s*setTimeout\(\(\) => \{ try \{ container\.scrollIntoView\(\{block: 'nearest'\}\);/);
+});
+
+test('the challenge note stays in the accessibility tree while empty, so screen readers announce it when filled', () => {
+  const css = readFileSync(new URL('./dist/styles.css', import.meta.url), 'utf8');
+  const rules = [...css.matchAll(/([^{}]*lead-form-turnstile-note[^{}]*)\{([^}]*)\}/g)];
+  assert.ok(rules.length > 0, 'expected a rule for the note');
+  for (const [, selector, body] of rules) {
+    assert.doesNotMatch(body, /display\s*:\s*none|visibility\s*:\s*hidden/, `${selector.trim()} must not hide the live region`);
   }
 });
