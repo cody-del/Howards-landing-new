@@ -382,16 +382,5 @@
   }
 }
 
-/* The invisible Turnstile frame adds no space, so the button doesn't move when it loads.
-   If Cloudflare asks for a tick, the widget still shows above the button. */
-.conversion-hero-grid .lead-form-turnstile {
-  margin-top: 0;
-}
-.conversion-hero-grid .hardwood-form .lead-form-turnstile + .hardwood-submit {
-  margin-top: 18px;
-}
-@media (max-width: 767px) {
-  .conversion-hero-grid .hardwood-form .lead-form-turnstile + .hardwood-submit {
-    margin-top: 12px;
-  }
-}
+/* The Turnstile widget sits below the button (see styles.css), so the button keeps the
+   .conversion-hero-grid .hardwood-submit spacing above whether or not a challenge shows. */
