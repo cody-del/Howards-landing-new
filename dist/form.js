@@ -33,8 +33,9 @@ function humanCheck(form) {
   // When the current token arrived. Cloudflare honours a token for 300 s; a visitor who leaves
   // the tab open while filling the form could otherwise send a stale one ("timeout-or-duplicate").
   let issuedAt = 0;
-  // Clears the challenge note and its spacing. Only called when the widget is reset, because a
-  // reset is what takes Cloudflare's box (challenge or success tick) off the screen.
+  // Clears the challenge note, its spacing and its reserved height. Called on Cloudflare's error and
+  // expiry callbacks and before every reset (a reset takes Cloudflare's box off the screen), so a
+  // later challenge starts again from the "tick" note.
   let clearNote = () => {};
   try {
     // Below the submit button, still inside the form: in interaction-only mode the widget is
@@ -47,7 +48,15 @@ function humanCheck(form) {
     note.className = 'lead-form-turnstile-note';
     note.setAttribute('aria-live', 'polite');
     form.querySelector('button[type="submit"]').after(note, container);
-    clearNote = () => { note.textContent = ''; note.style.minHeight = ''; container.classList.remove('is-interactive'); };
+    // Set once a challenge has been shown since the last reset; only then does a token confirm.
+    let challengeShown = false;
+    clearNote = () => { challengeShown = false; note.textContent = ''; note.style.minHeight = ''; container.classList.remove('is-interactive'); };
+    // Later notes keep the height the "tick" note had (two lines on a narrow phone), so the box
+    // under it never moves while the note changes.
+    const updateNote = text => {
+      if (!note.style.minHeight) note.style.minHeight = `${note.getBoundingClientRect().height}px`;
+      note.textContent = text;
+    };
     turnstileLoaded ??= new Promise((resolve, reject) => {
       window.onTurnstileLoad = resolve;
       const script = document.createElement('script');
@@ -60,9 +69,13 @@ function humanCheck(form) {
       widget = window.turnstile.render(container, {
         sitekey: TURNSTILE_SITE_KEY, action: 'consultation', size: 'flexible', appearance: 'interaction-only',
         'refresh-expired': 'auto',
-        callback: () => { issuedAt = Date.now(); },
+        callback: () => {
+          issuedAt = Date.now();
+          if (challengeShown) updateNote('Thanks — check complete.');
+        },
         'before-interactive-callback': () => {
           needsTick = true;
+          challengeShown = true;
           note.textContent = 'One quick check: tick the box below the button.';
           container.classList.add('is-interactive');
           // Once the challenge has its size, bring it on screen, but only for a visitor who is in
@@ -73,13 +86,13 @@ function humanCheck(form) {
           }
         },
         'after-interactive-callback': () => {
-          // Cloudflare's success box stays on screen, so the note and the spacing stay too (clearing
-          // them pulled the box up ~37 px, a layout shift). The same polite live region confirms;
-          // it keeps its height, so a two-line note on a narrow phone doesn't shrink to one line.
-          note.style.minHeight = `${note.getBoundingClientRect().height}px`;
-          note.textContent = 'Thanks — check complete.';
+          // The challenge has left interactive mode, but Cloudflare hasn't confirmed yet (the token
+          // callback above does that). Its box stays on screen, so the note and the spacing stay too:
+          // clearing them pulled the box up 35.5 px at 390 px wide (55 px at 320), a layout shift.
+          if (note.textContent !== 'Thanks — check complete.') updateNote('Checking…');
         },
-        'error-callback': () => { failed = true; },
+        'error-callback': () => { failed = true; clearNote(); },
+        'expired-callback': () => { clearNote(); },
       });
     }).catch(() => { failed = true; });
   } catch {
@@ -93,8 +106,8 @@ function humanCheck(form) {
         // A token that has expired, or is close to it, is swapped for a fresh one first.
         if (widget !== undefined && !failed && (window.turnstile.isExpired?.(widget) || (issuedAt && Date.now() - issuedAt > 270000))) {
           issuedAt = 0;
-          window.turnstile.reset(widget);
           clearNote();
+          window.turnstile.reset(widget);
         }
       } catch {}
       for (let waited = 0; waited < 8000; waited += 200) {
@@ -107,7 +120,7 @@ function humanCheck(form) {
     },
     // Tokens work once, so every send attempt needs a fresh one.
     reset() {
-      try { if (widget !== undefined) { issuedAt = 0; window.turnstile.reset(widget); clearNote(); } } catch {}
+      try { if (widget !== undefined) { issuedAt = 0; clearNote(); window.turnstile.reset(widget); } } catch {}
     },
   };
 }

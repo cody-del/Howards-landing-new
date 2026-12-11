@@ -35,9 +35,10 @@
  L.control.zoom({position:"bottomright"}).addTo(map);
  const tiles=L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png',{attribution:'&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',maxZoom:19}).addTo(map);
  // Rounded city-center reference points, not property boundaries or service limits.
- // Label sides chosen so the 12px labels don't overlap each other on a 390px phone or a 1280px
- // desktop (the markers sit closest together around Louisville, Superior and Erie).
- const cities=[['Boulder',40.015,-105.271,'top'],['Longmont',40.167,-105.102,'left'],['Louisville',39.978,-105.132,'left'],['Lafayette',39.995,-105.090,'right'],['Superior',39.953,-105.168,'bottom'],['Broomfield',39.920,-105.087,'right'],['Erie',40.050,-105.050,'left'],['Firestone',40.113,-104.937,'top'],['Frederick',40.100,-104.937,'bottom']];
+ // Label side, and a small nudge in px where needed, chosen so no two 12px labels overlap and no
+ // label covers another town's dot at 375, 390 and 1280px (at 320px the dots around Louisville sit
+ // too close for that). The markers are closest around Louisville, Superior and Erie.
+ const cities=[['Boulder',40.015,-105.271,'top'],['Longmont',40.167,-105.102,'left'],['Louisville',39.978,-105.132,'left',[0,-4]],['Lafayette',39.995,-105.090,'right'],['Superior',39.953,-105.168,'bottom',[-8,0]],['Broomfield',39.920,-105.087,'right'],['Erie',40.050,-105.050,'left',[0,-4]],['Firestone',40.113,-104.937,'top'],['Frederick',40.100,-104.937,'bottom']];
  // Approximate envelope around the nine communities listed at
  // https://howardsdraperies.com/service-area/ (checked October 6, 2026).
  // A 6 km buffer rounds the outline; this is not an official service boundary.
@@ -61,7 +62,7 @@
   color:'#947a32',weight:2.5,opacity:1,fillColor:'#c2a66c',fillOpacity:.10,
   lineCap:'round',lineJoin:'round',interactive:false,className:'coverage-area-outline'
  }).addTo(map);
- cities.forEach(([name,lat,lng,direction])=>L.marker([lat,lng],{title:name,alt:name,icon:L.divIcon({className:'coverage-city-marker',html:'<span></span>',iconSize:[12,12],iconAnchor:[6,6]})}).bindTooltip(name,{permanent:true,direction,className:'coverage-city-label'}).addTo(map));
+ cities.forEach(([name,lat,lng,direction,offset=[0,0]])=>L.marker([lat,lng],{title:name,alt:name,icon:L.divIcon({className:'coverage-city-marker',html:'<span></span>',iconSize:[12,12],iconAnchor:[6,6]})}).bindTooltip(name,{permanent:true,direction,offset,className:'coverage-city-label'}).addTo(map));
  const fit=()=>{map.invalidateSize({pan:false});map.fitBounds(coverage.getBounds(),{padding:[40,38],animate:false});};
  new ResizeObserver(fit).observe(element);fit();
  let loaded=false;tiles.on('tileload',()=>{loaded=true;fallback.hidden=true;});tiles.on('tileerror',()=>{if(!loaded)fallback.hidden=false;});

@@ -207,7 +207,7 @@ test('the widget goes directly below the submit button, inside the form, so a ch
   assert.doesNotMatch(clientSource, /\.before\(container\)/);
 });
 
-test('a challenge for a visitor in the form shows a short note and scrolls the widget into view; when it is done the note confirms and the spacing stays', async () => {
+test('a challenge for a visitor in the form shows a short note and scrolls the widget into view', async () => {
   const widget = stubWidget({tick: true, token: ''});
   const {check, afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: true});
   await settle();
@@ -217,25 +217,74 @@ test('a challenge for a visitor in the form shows a short note and scrolls the w
   assert.equal(JSON.stringify(container.scrolled), JSON.stringify([{block: 'nearest'}]));
   // The existing "please tick the box" path is unchanged.
   assert.equal(await check.token(), null);
-  // Cloudflare's success box stays on screen, so nothing above it moves: the spacing class stays
-  // and the same polite live region announces the result.
+});
+
+test('after the tick the note says "Checking…", then "Thanks — check complete." once the token arrives, keeping spacing and height', async () => {
+  const widget = stubWidget({tick: true, token: ''});
+  const {afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: true});
+  await settle();
+  // Leaving interactive mode is not success yet.
+  widget.options['after-interactive-callback']();
+  assert.equal(note.textContent, 'Checking…');
+  assert.equal(note.style.minHeight, '39px', 'keeps the height the "tick" note had');
+  assert.equal(container.classList.contains('is-interactive'), true);
+  widget.options.callback('token-1');
+  assert.equal(note.textContent, 'Thanks — check complete.');
+  assert.equal(note.style.minHeight, '39px');
+  assert.equal(container.classList.contains('is-interactive'), true);
+  // If Cloudflare sends the token first, a late after-interactive doesn't undo the confirmation.
   widget.options['after-interactive-callback']();
   assert.equal(note.textContent, 'Thanks — check complete.');
-  assert.equal(container.classList.contains('is-interactive'), true);
-  // The note keeps the height it had (two lines on a narrow phone), so the box can't move up.
-  assert.equal(note.style.minHeight, '39px');
-  // Only a reset (after a send attempt) takes the box away, and the note and spacing with it.
-  check.reset();
+});
+
+test('a token with no challenge shown never puts anything in the note', async () => {
+  const widget = stubWidget();
+  const {afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile});
+  await settle();
+  widget.options.callback('token-9');
   assert.equal(note.textContent, '');
-  assert.equal(note.style.minHeight, '');
   assert.equal(container.classList.contains('is-interactive'), false);
 });
 
-test('an expired token is refreshed and the old challenge note is cleared with it', async () => {
+test('a reset after a send clears the note before Cloudflare re-runs, and a second challenge shows the "tick" note again', async () => {
   const widget = stubWidget({tick: true, token: ''});
   const {check, afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: true});
   await settle();
   widget.options['after-interactive-callback']();
+  widget.options.callback('token-1');
+  assert.equal(note.textContent, 'Thanks — check complete.');
+  // The stub's reset() issues a fresh token straight away, like an invisible pass; because the note
+  // was cleared first, "Thanks" can't linger next to a failed-send message.
+  check.reset();
+  assert.equal(widget.resets, 1);
+  assert.equal(note.textContent, '');
+  assert.equal(note.style.minHeight, '');
+  assert.equal(container.classList.contains('is-interactive'), false);
+  widget.options['before-interactive-callback']();
+  assert.equal(note.textContent, 'One quick check: tick the box below the button.');
+  assert.equal(container.classList.contains('is-interactive'), true);
+  assert.match(clientSource, /issuedAt = 0; clearNote\(\); window\.turnstile\.reset\(widget\);/);
+});
+
+test('Cloudflare errors and expiry clear the note and the spacing', async () => {
+  for (const name of ['error-callback', 'expired-callback']) {
+    const widget = stubWidget({tick: true, token: ''});
+    const {afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: true});
+    await settle();
+    widget.options['after-interactive-callback']();
+    widget.options[name]();
+    assert.equal(note.textContent, '', name);
+    assert.equal(note.style.minHeight, '', name);
+    assert.equal(container.classList.contains('is-interactive'), false, name);
+  }
+});
+
+test('an expired token is refreshed and the old challenge note is cleared first', async () => {
+  const widget = stubWidget({tick: true, token: ''});
+  const {check, afterButton: [note, container]} = loadHumanCheck({turnstile: widget.turnstile, focusInForm: true});
+  await settle();
+  widget.options['after-interactive-callback']();
+  widget.options.callback('token-1');
   widget.expired = true;
   assert.equal(await check.token(), 'token-2');
   assert.equal(note.textContent, '');
