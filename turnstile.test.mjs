@@ -4,6 +4,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {verifyHuman, SITEVERIFY_URL, TOKEN_FIELD} from './turnstile.mjs';
 import {createConsultationHandler} from './consultation-http.mjs';
+import {tokenOriginProblem} from './turnstile.mjs';
 
 const clientSource = readFileSync(new URL('./dist/form.js', import.meta.url), 'utf8');
 const LIVE_HOSTS = ['go.howardsdraperies.com'];
@@ -31,7 +32,7 @@ test('without a secret the check is off and Cloudflare is not called', async () 
 });
 
 test('a token Cloudflare accepts passes, sent with the secret and the visitor IP', async () => {
-  const {calls, fetcher} = cloudflare({success: true});
+  const {calls, fetcher} = cloudflare({success: true, hostname: 'www.howardsdraperies.com'});
   assert.equal(await verifyHuman('token-1', '1.2.3.4', {fetcher, env}), true);
   assert.equal(calls[0].url, SITEVERIFY_URL);
   assert.deepEqual(Object.fromEntries(calls[0].body), {secret: 'test-secret-not-real', response: 'token-1', remoteip: '1.2.3.4'});
@@ -308,4 +309,16 @@ test('the challenge note stays in the accessibility tree while empty, so screen 
   for (const [, selector, body] of rules) {
     assert.doesNotMatch(body, /display\s*:\s*none|visibility\s*:\s*hidden/, `${selector.trim()} must not hide the live region`);
   }
+});
+
+test('accepts tokens solved on howardsdraperies.com, www. or go.', () => {
+  for (const hostname of ['howardsdraperies.com', 'www.howardsdraperies.com', 'go.howardsdraperies.com', 'WWW.HOWARDSDRAPERIES.COM']) assert.equal(tokenOriginProblem({success: true, hostname}), null);
+});
+
+test('refuses tokens Cloudflare accepted on any other host, or with no hostname', async () => {
+  for (const hostname of ['evil.example', 'howardsdraperies.com.evil.example', 'nothowardsdraperies.com', undefined]) {
+    assert.match(tokenOriginProblem({success: true, hostname}), /unexpected hostname/);
+  }
+  const {fetcher} = cloudflare({success: true, hostname: 'evil.example'});
+  assert.equal(await verifyHuman('token-1', '203.0.113.1', {fetcher, env: {TURNSTILE_SECRET_KEY: 'test-secret-not-real'}}), false);
 });
