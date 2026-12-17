@@ -96,7 +96,11 @@ The page also sends to howardsdraperies.com's GA4 property, `G-GQTBSF9LP1`, so p
 
 ## Verification
 
-`node --test consultation.test.mjs consultation-http.test.mjs turnstile.test.mjs clickcease.test.mjs google-ads.test.mjs landing-noindex.test.mjs sms-consent.test.mjs legal-pages.test.mjs hero-form.test.mjs page-speed.test.mjs` checks validation, spam rejection, the contact sent to GHL, credential handling, confirmed-success handling, the HTTP guards, the rate limit and the SMS opt-in tags, using a mock transport. It also pins the ClickCease and Google Ads tags, the noindex tag, the SMS consent wording, the legal pages, the conversion layout and the page-speed rules below.
+`node --test consultation.test.mjs consultation-http.test.mjs turnstile.test.mjs clickcease.test.mjs google-ads.test.mjs landing-noindex.test.mjs sms-consent.test.mjs legal-pages.test.mjs hero-form.test.mjs service-area.test.mjs button-contrast.test.mjs page-speed.test.mjs` checks validation, spam rejection, the contact sent to GHL, credential handling, confirmed-success handling, the HTTP guards, the rate limit and the SMS opt-in tags, using a mock transport. It also pins the ClickCease and Google Ads tags, the noindex tag, the SMS consent wording, the legal pages, the conversion layout, the gold buttons' text contrast and the page-speed rules below.
+
+## Button colours
+
+The gold call-to-action buttons (the header's "Consultation", the form's "Request My Consultation", the gold "Request a consultation" links and the sticky bar's "Request a Consultation") use `--landing-gold-button` (`#8b722f`, 4.62:1 with white text) and darken to `--landing-gold-button-hover` (`#705c26`, 6.47:1) on hover and press. Their text is 12–15 px uppercase, which WCAG 2.2 SC 1.4.3 counts as normal text, so every state needs at least 4.5:1; the brand gold `--landing-gold` (`#947a32`) gives only 4.13:1 with white and stays for lines, icons, markers and focus outlines. `button-contrast.test.mjs` computes the ratios from the CSS.
 
 ## Landing page photography
 
