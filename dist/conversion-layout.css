@@ -201,6 +201,61 @@
   display: none;
 }
 
+/* Common questions: native <details>, so they open without any script. */
+.hardwood-questions h2 {
+  text-align: center;
+}
+.hardwood-questions-list {
+  display: grid;
+  gap: 12px;
+  max-width: 760px;
+  margin: 32px auto 0;
+}
+.hardwood-questions details {
+  border: 1px solid var(--landing-rule);
+  border-radius: 8px;
+  background: #fff;
+}
+.hardwood-questions summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 56px;
+  padding: 14px 20px;
+  color: var(--landing-ink);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+  list-style: none;
+}
+.hardwood-questions summary::-webkit-details-marker {
+  display: none;
+}
+.hardwood-questions summary::after {
+  content: "+";
+  flex: none;
+  color: #846d2b;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1;
+}
+.hardwood-questions details[open] summary::after {
+  content: "\2212";
+}
+.hardwood-questions summary:focus-visible {
+  outline: 2px solid var(--landing-gold);
+  outline-offset: 2px;
+}
+.hardwood-questions details p {
+  margin: 0;
+  padding: 0 20px 18px;
+  color: var(--landing-muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
 @media (max-width: 1100px) {
   .conversion-hero-grid {
     grid-template-columns: minmax(0, 1fr) minmax(0, 460px);
@@ -236,25 +291,43 @@
   .conversion-hero-grid {
     gap: 12px;
     width: calc(100% - 32px);
-    padding-top: 96px;
+    padding-top: 92px;
   }
-  /* The theme shrinks the header phone to 36x40 below 420px; keep a 44px tap target. */
+  /* Phones: the header's one button is the phone number. The form sits right under the headline and
+     the contact bar takes over once it scrolls away, so a consultation button here would only repeat
+     it. The number shows in full so Google Ads call tracking can swap it for ad visitors. */
   .paper-header .paper-header-phone {
+    width: auto;
     min-width: 44px;
-    width: 44px;
     height: 44px;
+    padding: 0 16px;
+    border-radius: 32px;
+    background: #fff;
+    color: #2c2c24;
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .paper-header .paper-header-phone span {
+    display: inline;
+  }
+  .paper-header .paper-header-phone svg path {
+    fill: #2c2c24;
+  }
+  .paper-header .paper-header-button {
+    display: none;
   }
   .paper-hero .landing-kicker {
     display: none;
   }
   .paper-landing .conversion-hero-grid h1 {
-    font-size: clamp(30px, 8.4vw, 38px);
+    font-size: clamp(25px, 7.1vw, 34px);
     line-height: 1.12;
   }
   .conversion-hero-grid .paper-description {
-    margin-top: 12px !important;
+    margin: 8px auto 4px !important;
     font-size: 15px;
-    line-height: 1.55;
+    line-height: 1.4;
   }
   .consultation-anchor {
     scroll-margin-top: 92px;

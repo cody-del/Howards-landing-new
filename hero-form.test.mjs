@@ -97,7 +97,7 @@ test('the sticky bar shows the number its call link dials, so call tracking can 
   assert.match(css, /\.mobile-contact \{[^}]*grid-template-columns: auto minmax\(0, 1fr\);/);
   assert.match(css, /\.mobile-contact-call \{[^}]*white-space: nowrap;/);
   assert.match(css, /\.mobile-contact-call svg \{\s*flex: none;/);
-  assert.ok(html.includes('<link rel="stylesheet" href="conversion-layout.css?v=20261212-placeholder"/>'));
+  assert.ok(html.includes('<link rel="stylesheet" href="conversion-layout.css?v=20261218-questions"/>'));
 });
 
 // Runs form.js against a stub page; returns what it posted (or null) and the name error shown.
