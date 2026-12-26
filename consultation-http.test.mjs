@@ -64,5 +64,6 @@ test('rate limiter allows 5 leads per visitor per window', () => {
 test('deployed function rejects an empty lead without calling Howard’s', async () => {
   const {default: handle, config} = await import('./netlify/functions/consultation.mjs');
   assert.equal(config.path, '/api/consultation');
+  assert.deepEqual(config.rateLimit, {windowLimit: 10, windowSize: 180, aggregateBy: ['ip', 'domain']});
   assert.equal((await handle(request(), {ip: '203.0.113.9'})).status, 400);
 });
