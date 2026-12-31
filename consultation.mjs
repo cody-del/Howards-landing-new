@@ -2,7 +2,8 @@
 // landing pages send theirs (cody-del/shutter-factory-landing-page,
 // netlify/functions/lead.ts). The token and location come from this site's
 // Netlify environment variables.
-export const GHL_UPSERT_URL = 'https://services.leadconnectorhq.com/contacts/upsert';
+const GHL_CONTACTS_URL = 'https://services.leadconnectorhq.com/contacts';
+export const GHL_UPSERT_URL = `${GHL_CONTACTS_URL}/upsert`;
 const GHL_VERSION = '2021-07-28';
 
 // The tag GHL's follow-up workflow triggers on; nothing here enrols the lead.
@@ -25,6 +26,39 @@ const PHONE = '(303) 449-4337';
 
 // The pattern zod's z.string().email() accepts, as on the main site's forms.
 const EMAIL = /^(?!\.)(?!.*\.\.)([A-Z0-9_'+\-.]*)[A-Z0-9_+-]@([A-Z0-9][A-Z0-9-]*\.)+[A-Z]{2,}$/i;
+
+// The ad values form.js reads from the page's address, in the order the note lists them.
+// Google sends gbraid or wbraid instead of gclid for some iPhone clicks.
+const AD_CLICK_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'fbclid'];
+
+// One line per known value. Anyone can write these in an address, so each is kept to one
+// line of plain text and 200 characters, and other names are ignored.
+function adClickLines(raw) {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return [];
+  return AD_CLICK_KEYS.flatMap(key => {
+    const value = typeof raw[key] === 'string' ? raw[key].replace(/[\s\u0000-\u001f\u007f-\u009f]+/g, ' ').trim().slice(0, 200) : '';
+    return value ? [`${key}: ${value}`] : [];
+  });
+}
+
+// Saves the ad values in a dated note on a contact that already exists. It never throws: the
+// lead is in GHL by now, and a missing note must not make the visitor send it again. Only the
+// status is logged, never the values.
+async function addAdClickNote(contactId, raw, {fetcher, headers, deadline}) {
+  const lines = adClickLines(raw);
+  if (!lines.length) return;
+  const date = new Date().toISOString().slice(0, 16).replace('T', ' ');
+  try {
+    const response = await fetcher(`${GHL_CONTACTS_URL}/${encodeURIComponent(contactId)}/notes`, {
+      method: 'POST', headers,
+      body: JSON.stringify({body: [`Ad and campaign details from the visitor's link (${date} UTC)`, ...lines].join('\n')}),
+      signal: AbortSignal.any([deadline, AbortSignal.timeout(3000)]),
+    });
+    if (!response.ok) console.error(`[consultation] GHL did not save the ad-click note (HTTP ${response.status})`);
+  } catch (error) {
+    console.error(`[consultation] GHL ad-click note failed: ${error.name}`);
+  }
+}
 
 export async function submitConsultation(data, {fetcher = fetch, rateLimited = () => false, env = process.env} = {}) {
   const fail = (status, error) => ({status, body: {success: false, error}});
@@ -64,12 +98,13 @@ export async function submitConsultation(data, {fetcher = fetch, rateLimited = (
       ...(data.smsMarketing === true ? [SMS_MARKETING_TAG] : []),
     ],
   };
+  const headers = {Authorization: `Bearer ${token}`, Version: GHL_VERSION, 'Content-Type': 'application/json', Accept: 'application/json'};
+  // One deadline for the contact and its note: Netlify stops synchronous functions after 10 seconds.
+  const deadline = AbortSignal.timeout(9000);
   try {
     const response = await fetcher(GHL_UPSERT_URL, {
-      method: 'POST',
-      headers: {Authorization: `Bearer ${token}`, Version: GHL_VERSION, 'Content-Type': 'application/json', Accept: 'application/json'},
-      // Netlify stops synchronous functions after 10 seconds.
-      body: JSON.stringify(contact), signal: AbortSignal.timeout(9000),
+      method: 'POST', headers,
+      body: JSON.stringify(contact), signal: deadline,
     });
     const result = await response.json();
     const contactId = result?.contact?.id || result?.contactId;
@@ -79,6 +114,7 @@ export async function submitConsultation(data, {fetcher = fetch, rateLimited = (
       console.error(`[consultation] GHL did not confirm the lead (HTTP ${response.status})`);
       return fail(502, `We couldn’t confirm your request. Please call ${PHONE} for help.`);
     }
+    await addAdClickNote(contactId, data.adClick, {fetcher, headers, deadline});
     return {status: 200, body: {success: true, contactId}};
   } catch (error) {
     console.error(`[consultation] GHL request failed: ${error.name}`);

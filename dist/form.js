@@ -182,6 +182,20 @@ for (const name of fields) {
   });
 }
 
+// The ad values in this page's address, which consultation.mjs writes in a note on the contact.
+// Nothing is saved in the browser, and a problem here never holds up the lead. Cut to the 200
+// characters the note keeps, so a very long address can't make the request too large.
+const AD_CLICK_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term', 'gclid', 'gbraid', 'wbraid', 'fbclid'];
+function adClick() {
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const found = AD_CLICK_KEYS.filter(key => params.get(key)).map(key => [key, params.get(key).slice(0, 200)]);
+    return found.length ? Object.fromEntries(found) : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
 form.addEventListener('submit', async event => {
   event.preventDefault();
   if (pending) return;
@@ -212,6 +226,7 @@ form.addEventListener('submit', async event => {
     // both SMS opt-ins as booleans.
     payload.smsTransactional = form.elements.smsTransactional.checked === true;
     payload.smsMarketing = form.elements.smsMarketing.checked === true;
+    payload.adClick = adClick();
     payload['cf-turnstile-response'] = token;
     attempted = true;
     const response = await fetch('/api/consultation', {
