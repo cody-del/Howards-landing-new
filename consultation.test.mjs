@@ -109,3 +109,40 @@ test('rate-limited visitors are told to wait, and only valid leads count toward 
   await submitConsultation({...valid, phone: '1'}, {env, fetcher: mustNotCall, rateLimited: () => {checks++; return false;}});
   assert.equal(checks, 0);
 });
+
+test('a visit from an ad adds one dated note after the contact is saved, and changes nothing else on it', async () => {
+  const send = async adClick => {
+    const calls = [];
+    const result = await submitConsultation({...valid, adClick}, {env, fetcher: async (url, request) => {
+      calls.push({url, headers: request.headers, body: JSON.parse(request.body)});
+      return created();
+    }});
+    assert.deepEqual(result, {status: 200, body: {success: true, contactId: 'contact-1'}});
+    return calls;
+  };
+  const [contact, note, ...rest] = await send({utm_term: 'motorized shades', gclid: 'Cj0-1', gbraid: 'gb-1', wbraid: 'wb-1', email: 'x@example.com'});
+  assert.equal(rest.length, 0);
+  assert.equal(note.url, 'https://services.leadconnectorhq.com/contacts/contact-1/notes');
+  assert.equal(note.headers.Authorization, 'Bearer pit-test');
+  const lines = note.body.body.split('\n');
+  assert.match(lines[0], /^Ad and campaign details from the visitor's link \(\d{4}-\d\d-\d\d \d\d:\d\d UTC\)$/);
+  assert.deepEqual(lines.slice(1), ['utm_term: motorized shades', 'gclid: Cj0-1', 'gbraid: gb-1', 'wbraid: wb-1']);
+  // No ad values, or none we know: no note, and the same contact as with them.
+  for (const none of [undefined, null, 'gclid', ['gclid'], {}, {email: 'x@example.com', gclid: '  ', utm_term: {a: 1}}]) {
+    const calls = await send(none);
+    assert.equal(calls.length, 1, JSON.stringify(none));
+    assert.deepEqual(calls[0].body, contact.body);
+  }
+  const [, messy] = await send({utm_campaign: 'a\nPhone:\u0000 1', gclid: 'x'.repeat(400)});
+  assert.deepEqual(messy.body.body.split('\n').slice(1), ['utm_campaign: a Phone: 1', `gclid: ${'x'.repeat(200)}`]);
+});
+
+test('a failed ad-click note keeps the lead, and logs no values', async t => {
+  const logged = [];
+  t.mock.method(console, 'error', (...args) => logged.push(args.join(' ')));
+  for (const note of [async () => ({ok: false, status: 403}), async () => {throw new TypeError('Cj0-1 failed');}]) {
+    const result = await submitConsultation({...valid, adClick: {gclid: 'Cj0-1'}}, {env, fetcher: url => (url.endsWith('/notes') ? note() : created())});
+    assert.deepEqual(result, {status: 200, body: {success: true, contactId: 'contact-1'}});
+  }
+  assert.deepEqual(logged, ['[consultation] GHL did not save the ad-click note (HTTP 403)', '[consultation] GHL ad-click note failed: TypeError']);
+});

@@ -37,7 +37,7 @@ test('the lead conversion fires only after GHL confirms the lead', () => {
 });
 
 // Runs form.js against a stub page and submits the form once, returning every gtag call.
-async function submitForm({ok = true, body = {success: true, contactId: 'abc123'}, email = ' Jane.Doe@Example.COM ', hostname = 'localhost'} = {}) {
+async function submitForm({ok = true, body = {success: true, contactId: 'abc123'}, email = ' Jane.Doe@Example.COM ', hostname = 'localhost', search, sent = []} = {}) {
   const values = {fullName: 'Jane Doe', phone: '(303) 555-0100', email};
   const node = () => ({hidden: true, textContent: '', disabled: false, setAttribute() {}, removeAttribute() {}, getAttribute: () => null, addEventListener() {}, focus() {}});
   const elements = Object.fromEntries(Object.entries(values).map(([name, value]) => [name, {...node(), value}]));
@@ -47,11 +47,12 @@ async function submitForm({ok = true, body = {success: true, contactId: 'abc123'
   const form = {...node(), elements, querySelector: node, addEventListener: (name, callback) => { listeners[name] = callback; }, reset() {}};
   const gtag = [];
   vm.runInNewContext(formJs, {
-    window: {gtag: (...args) => gtag.push(args), location: {hostname}},
+    window: {gtag: (...args) => gtag.push(args), location: {hostname, search}},
+    URLSearchParams,
     document: {querySelector: selector => selector === '#consultation-form' ? form : node()},
     performance: {now: () => 10_000},
     FormData: class { *[Symbol.iterator]() { yield* Object.entries(values); } },
-    fetch: async () => ({ok, json: async () => body}),
+    fetch: async (url, init) => { sent.push(JSON.parse(init.body)); return {ok, json: async () => body}; },
     AbortSignal: {timeout: () => undefined},
     setTimeout,
   });
@@ -105,4 +106,12 @@ test('GA4 gets no lead event for a rejected (honeypot, too fast) submission or o
   for (const hostname of NOT_PRODUCTION) {
     assert.deepEqual((await submitForm({hostname})).filter(([, name]) => name === 'generate_lead'), [], hostname);
   }
+});
+
+test('the form sends the known ad values from the address, and nothing when there are none', async () => {
+  const sent = [];
+  await submitForm({sent, search: '?utm_term=motorized+shades&gclid=Cj0-1&gbraid=&email=x%40example.com&utm_campaign=' + 'c'.repeat(400)});
+  await submitForm({sent, search: ''});
+  assert.deepEqual(sent[0].adClick, {utm_term: 'motorized shades', gclid: 'Cj0-1', utm_campaign: 'c'.repeat(200)});
+  assert.equal('adClick' in sent[1], false);
 });
